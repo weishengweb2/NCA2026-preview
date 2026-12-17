@@ -1,9 +1,9 @@
-name: Install approved Symrise case study
+name: Install approved website analytics
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Enter DEPLOY for approved Symrise website case study'
+        description: 'Enter DEPLOY for approved website analytics'
         required: true
         type: string
 permissions:
@@ -25,16 +25,16 @@ jobs:
           fetch-depth: 0
       - name: Verify exact package and preserve concurrent changes
         run: |
-          echo '068be22184a404aef9a1543a9c3d7a011d1d8fe0986ca010b8b8afd35990cfef  symrise-shared-runtime-2026-10-30.zip' | sha256sum --check --strict
+          echo 'cf93b328ea33249d16fae3ac10225f391f728824de9b8729cd0cb2b7633d5fd3  now-analytics-2026-12-17.zip' | sha256sum --check --strict
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess, zipfile
           root=pathlib.Path.cwd()
           sha=lambda b:hashlib.sha256(b).hexdigest()
-          with zipfile.ZipFile('symrise-shared-runtime-2026-10-30.zip') as z:
+          with zipfile.ZipFile('now-analytics-2026-12-17.zip') as z:
               m=json.loads(z.read('release.json'))
-              assert m['baselineCommit']=='348de262a02c3d07256f85e6b256f2cf04df3147'
+              assert m['baselineCommit']=='e180141ce900757aae0c3209cca0863690ec2ba6'
               assert m['origin']=='https://www.nowcomms.asia' and m['basePath']==''
-              assert len(m['files'])==21
+              assert len(m['files'])==238
               assert (root/'CNAME').read_text().strip()=='www.nowcomms.asia'
               subprocess.run(['git','merge-base','--is-ancestor',m['baselineCommit'],'HEAD'],check=True)
               for b in m['baseline']:
@@ -50,6 +50,7 @@ jobs:
                   assert not any(x in ('.git','.github','.env','node_modules','signatures') for x in p.parts)
                   assert p.name!='CNAME'
                   dest=root/p
+                  assert dest.exists()==(f["path"] in {b["path"] for b in m["baseline"]})
                   assert not any(parent.is_symlink() for parent in [dest,*dest.parents])
                   data=z.read('payload/'+f['path'])
                   assert len(data)==f['bytes'] and sha(data)==f['sha256']
@@ -62,13 +63,13 @@ jobs:
                       if b['path'] not in listed:
                           assert sha((root/b['path']).read_bytes())==b['sha256'], 'Unrelated file changed: '+b['path']
                   (root/'.git/now-release-paths').write_bytes(b'\0'.join(f['path'].encode() for f in m['files'])+b'\0')
-          print('Verified approved Symrise case study and unchanged unrelated files.')
+          print('Verified approved website analytics and unchanged unrelated files.')
           PY
       - name: Commit verified production build
         run: |
           git add --pathspec-from-file=.git/now-release-paths --pathspec-file-nul
           if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish approved Symrise case study and Events listing'
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish approved consented website analytics'
             git push origin HEAD:main
           fi
       - name: Request existing Pages build
